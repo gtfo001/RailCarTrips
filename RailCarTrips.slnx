@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="RailCarTrips.API/RailCarTrips.API.csproj" Id="522bb4b8-c46a-4df0-878b-2b3569bf3dce" />
+  <Project Path="RailCarTrips.Shared/RailCarTrips.Shared.csproj" Id="9bf2aecc-832a-4c88-8e26-e7b216d80e7b" />
+  <Project Path="RailCarTrips/RailCarTrips.Client/RailCarTrips.Client.csproj" />
+  <Project Path="RailCarTrips/RailCarTrips/RailCarTrips.csproj" />
+</Solution>

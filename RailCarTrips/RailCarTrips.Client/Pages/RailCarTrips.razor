@@ -1,0 +1,136 @@
+﻿@page "/railcartrips"
+@using global::RailCarTrips.Client.Api
+@using global::RailCarTrips.Shared.Dtos
+
+@* TODO: Haven't had much experience with WASM before, so was having problems with the scoped service
+        found this: https://learn.microsoft.com/en-us/aspnet/core/blazor/fundamentals/dependency-injection?view=aspnetcore-8.0#client-side-services-that-fail-during-prerendering
+        working now, but might want to try some other things.
+*@
+@* @rendermode InteractiveWebAssembly *@
+@rendermode @(new InteractiveWebAssemblyRenderMode(prerender: false))
+
+@inject NavigationManager NavigationManager
+@inject TripsApiClient TripsApi
+
+<PageTitle>Rail Car Trips</PageTitle>
+
+<h1>Rail Car Trips</h1>
+
+<InputFile OnChange="OnInputFileChange" />
+@* <button class="btn btn-primary" @onclick="ProcessFile" disabled="@(_selectedFile is null)">Process Events</button> *@
+
+
+
+@if (_isProcessing)
+{
+    <p>Processing events into trips...</p>
+}
+
+
+@if (_trips is null)
+{
+    <p>No trips loaded yet.</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Equipment</th>
+                <th>Origin</th>
+                <th>Destination</th>
+                <th>Start (UTC)</th>
+                <th>End (UTC)</th>
+                <th>Total Hours</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var trip in _trips)
+            {
+                <tr class="@(trip.Id == _selectedTripId ? "table-active" : "")">
+                    <td>@trip.EquipmentId</td>
+                    <td>@trip.OriginCity</td>
+                    <td>@trip.DestinationCity</td>
+                    <td>@trip.StartUtc</td>
+                    <td>@trip.EndUtc</td>
+                    <td>@trip.TotalTripHours.ToString("F1")</td>
+                    <td>
+                        <button class="btn btn-sm btn-link" @onclick="() => SelectTrip(trip.Id)">
+                            View Events
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (_selectedTripEvents is not null)
+{
+    <h4>Trip Events</h4>
+    <table class="table table-sm">
+        <thead>
+            <tr>
+                <th>Code</th>
+                <th>City</th>
+                <th>Local Time</th>
+                <th>UTC Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var ev in _selectedTripEvents)
+            {
+                <tr>
+                    <td>@ev.EventCode</td>
+                    <td>@ev.CityName</td>
+                    <td>@ev.EventLocalTime</td>
+                    <td>@ev.EventUtcTime</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+
+
+@code {
+    private IBrowserFile? _selectedFile;
+    private bool _isProcessing;
+    private List<TripDto>? _trips;
+    private int? _selectedTripId;
+    private List<TripEventDto>? _selectedTripEvents;
+
+
+    protected override void OnInitialized()
+    {
+    }
+
+    private async Task OnInputFileChange(InputFileChangeEventArgs e)
+    {
+        _selectedFile = e.File;
+        await ProcessFile();
+    }
+
+    private async Task ProcessFile()
+    {
+        if (_selectedFile is null) return;
+
+        _isProcessing = true;
+        _selectedTripId = null;
+        _selectedTripEvents = null;
+
+        await TripsApi.UploadEventsAsync(_selectedFile);
+        _trips = await TripsApi.GetTripsAsync();
+
+        _isProcessing = false;
+    }
+
+    private async Task SelectTrip(int tripId)
+    {
+        _selectedTripId = tripId;
+        _selectedTripEvents = await TripsApi.GetTripEventsAsync(tripId);
+    }
+
+
+}
